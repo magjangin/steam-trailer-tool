@@ -7,7 +7,7 @@
 
 <!-- 배지는 GitHub 이미지 프록시(camo) 504를 피하려고 shields.io SVG를 docs/badges에 저장해 사용 -->
 <img src="docs/badges/dotnet.svg" alt=".NET 10" />
-<img src="docs/badges/avalonia.svg" alt="Avalonia UI 12.0.5" />
+<img src="docs/badges/avalonia.svg" alt="Avalonia UI 12.2.1" />
 <img src="docs/badges/platform.svg" alt="Platform Windows x64" />
 <img src="docs/badges/steam.svg" alt="Steam Store Trailers" />
 <img src="docs/badges/version.svg" alt="Version 1.0.0" />
@@ -97,7 +97,7 @@ steam-trailer 4839390 --list
 ## 🛠️ 기술 스택
 
 - **Framework**: [.NET 10.0](https://dotnet.microsoft.com/)
-- **UI**: [Avalonia UI 12.0.5](https://avaloniaui.net/) + [CommunityToolkit.Mvvm 8.4.2](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)
+- **UI**: [Avalonia UI 12.2.1](https://avaloniaui.net/) + [CommunityToolkit.Mvvm 8.4.2](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)
 - **Test**: [xUnit 2.9.3](https://xunit.net/)
 - 외부 다운로드 라이브러리 없이 MPD 파서·세그먼트 다운로더를 직접 구현
 
