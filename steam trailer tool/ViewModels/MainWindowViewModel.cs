@@ -70,6 +70,12 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     private int _selectedQualityIndex;
 
     [ObservableProperty]
+    private bool _skipExisting = true;
+
+    [ObservableProperty]
+    private bool _saveThumbnail;
+
+    [ObservableProperty]
     private string _ffmpegStatus;
 
     public bool IsIdle => !IsBusy;
@@ -129,16 +135,20 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private async Task LoadThumbnailsAsync(CancellationToken ct)
     {
-        foreach (var item in Trailers.ToList())
+        using var gate = new SemaphoreSlim(4);
+        var tasks = Trailers.ToList().Select(async item =>
         {
-            if (item.Info.ThumbnailUrl is null)
+            if (item.Info.ThumbnailUrl is null || _disposed)
             {
-                continue;
+                return;
             }
 
+            await gate.WaitAsync(ct);
             try
             {
+                if (_disposed) return;
                 var bytes = await _store.GetBytesAsync(item.Info.ThumbnailUrl, ct);
+                if (_disposed) return;
                 using var ms = new MemoryStream(bytes);
                 item.Thumbnail = new Bitmap(ms);
             }
@@ -150,7 +160,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             {
                 // 썸네일은 부가 정보이므로 실패해도 무시
             }
-        }
+            finally
+            {
+                gate.Release();
+            }
+        });
+
+        await Task.WhenAll(tasks);
     }
 
     [RelayCommand]
@@ -171,7 +187,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         var options = new DownloadOptions(
             SaveFolderPath,
             SelectedCodecIndex == 1 ? VideoCodec.Av1 : VideoCodec.H264,
-            QualityHeights[Math.Clamp(SelectedQualityIndex, 0, QualityHeights.Length - 1)]);
+            QualityHeights[Math.Clamp(SelectedQualityIndex, 0, QualityHeights.Length - 1)],
+            SkipExisting: SkipExisting,
+            SaveThumbnail: SaveThumbnail);
 
         using var cts = BeginOperation();
         var ok = 0;
@@ -207,9 +225,12 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 {
                     var result = await _downloader.DownloadAsync(item.Info, item.FileStem, options, progress, cts.Token);
                     item.ProgressValue = 100;
-                    item.StatusText = result.Muxed
-                        ? $"✔ 완료 ({result.Description})"
-                        : "✔ 완료 (영상/음성 분리 저장)";
+                    item.SavedFilePath = result.Files.FirstOrDefault();
+                    item.StatusText = result.Skipped
+                        ? $"⏭ 건너뜀 ({result.Description})"
+                        : result.Muxed
+                            ? $"✔ 완료 ({result.Description})"
+                            : "✔ 완료 (영상/음성 분리 저장)";
                     ok++;
                 }
                 catch (OperationCanceledException)
@@ -258,11 +279,33 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         try
         {
             Directory.CreateDirectory(SaveFolderPath);
-            Process.Start(new ProcessStartInfo(SaveFolderPath) { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo(SaveFolderPath) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
             StatusMessage = $"❌ 폴더 열기 실패: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void RevealTrailerFile(TrailerItemViewModel? item)
+    {
+        if (item is null || string.IsNullOrEmpty(item.SavedFilePath) || !File.Exists(item.SavedFilePath))
+        {
+            OpenFolder();
+            return;
+        }
+
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{item.SavedFilePath}\"")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"❌ 파일 위치 열기 실패: {ex.Message}";
         }
     }
 

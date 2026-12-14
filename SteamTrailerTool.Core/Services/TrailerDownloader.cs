@@ -7,12 +7,14 @@ public sealed record DownloadOptions(
     string OutputDirectory,
     VideoCodec Codec = VideoCodec.H264,
     int? MaxHeight = null,
-    int SegmentParallelism = 6);
+    int SegmentParallelism = 6,
+    bool SkipExisting = false,
+    bool SaveThumbnail = false);
 
 public sealed record DownloadProgress(string Message, double Fraction);
 
 /// <param name="Files">최종 저장된 파일 경로 (병합 성공 시 1개, ffmpeg 없으면 영상/음성 2개).</param>
-public sealed record DownloadResult(IReadOnlyList<string> Files, bool Muxed, string Description);
+public sealed record DownloadResult(IReadOnlyList<string> Files, bool Muxed, string Description, bool Skipped = false);
 
 /// <summary>
 /// Steam 트레일러 DASH 스트림을 받아 mp4로 저장한다.
@@ -69,6 +71,13 @@ public sealed class TrailerDownloader
         var audio = manifest.SelectAudio();
 
         var finalPath = Path.Combine(options.OutputDirectory, $"{fileStem} [{video.Height}p {codecLabel}].mp4");
+        if (options.SkipExisting && File.Exists(finalPath) && new FileInfo(finalPath).Length > 0)
+        {
+            await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
+            progress?.Report(new DownloadProgress("기존 파일 건너뜀", 1));
+            return new DownloadResult([finalPath], true, video.Label, Skipped: true);
+        }
+
         var videoPart = finalPath + ".video.part";
         var audioPart = finalPath + ".audio.part";
         var muxPart = finalPath + ".part";
@@ -90,6 +99,7 @@ public sealed class TrailerDownloader
                 progress?.Report(new DownloadProgress("ffmpeg로 영상+음성 병합 중…", 0.99));
                 await FfmpegMuxer.MuxAsync(ffmpeg, videoPart, audio is null ? null : audioPart, muxPart, ct).ConfigureAwait(false);
                 File.Move(muxPart, finalPath, overwrite: true);
+                await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
                 success = true;
                 progress?.Report(new DownloadProgress("완료", 1));
                 return new DownloadResult([finalPath], true, video.Label);
@@ -108,6 +118,7 @@ public sealed class TrailerDownloader
             }
 
             success = true;
+            await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
             progress?.Report(new DownloadProgress("완료 (ffmpeg 없음: 영상/음성 분리 저장)", 1));
             return new DownloadResult(files, false, video.Label);
         }
@@ -288,6 +299,38 @@ public sealed class TrailerDownloader
         }
         catch (UnauthorizedAccessException)
         {
+        }
+    }
+
+    private async Task SaveThumbnailIfRequestedAsync(TrailerInfo trailer, string fileStem, DownloadOptions options, CancellationToken ct)
+    {
+        if (!options.SaveThumbnail || string.IsNullOrWhiteSpace(trailer.ThumbnailUrl))
+        {
+            return;
+        }
+
+        var thumbPath = Path.Combine(options.OutputDirectory, $"{fileStem}.jpg");
+        if (options.SkipExisting && File.Exists(thumbPath) && new FileInfo(thumbPath).Length > 0)
+        {
+            return;
+        }
+
+        var partPath = thumbPath + ".part";
+        try
+        {
+            var bytes = await _http.GetByteArrayAsync(trailer.ThumbnailUrl, ct).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(partPath, bytes, ct).ConfigureAwait(false);
+            File.Move(partPath, thumbPath, overwrite: true);
+        }
+        catch (OperationCanceledException)
+        {
+            TryDelete(partPath);
+            throw;
+        }
+        catch
+        {
+            // 썸네일 저장 실패가 본 영상 저장 결과를 망가뜨리지 않도록 무시
+            TryDelete(partPath);
         }
     }
 

@@ -114,8 +114,14 @@
                                             <TextBlock Text="{Binding SubTitle}" Foreground="#8F98A0" FontSize="12" />
                                             <ProgressBar Value="{Binding ProgressValue}" Minimum="0" Maximum="100" Height="6"
                                                          Background="#0E141B" Foreground="#66C0F4" CornerRadius="3" />
-                                            <TextBlock Text="{Binding StatusText}" Foreground="#C7D5E0" FontSize="12"
-                                                       TextTrimming="CharacterEllipsis" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBlock Text="{Binding StatusText}" Foreground="#C7D5E0" FontSize="12"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <Button Grid.Column="1" Classes="secondary" Content="📂 위치 열기" Padding="8,3" FontSize="11"
+                                                        IsVisible="{Binding HasSavedFile}"
+                                                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RevealTrailerFileCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -144,6 +150,13 @@
                     <Button Grid.Column="1" Classes="secondary" Content="📁 폴더 변경" Click="SelectFolder_Click" IsEnabled="{Binding IsIdle}" />
                     <Button Grid.Column="2" Classes="secondary" Content="📂 폴더 열기" Command="{Binding OpenFolderCommand}" />
                 </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="18">
+                    <CheckBox Content="이미 저장된 파일 건너뛰기" IsChecked="{Binding SkipExisting}"
+                              Foreground="#E4E9EE" IsEnabled="{Binding IsIdle}" />
+                    <CheckBox Content="대표 썸네일(.jpg) 함께 저장" IsChecked="{Binding SaveThumbnail}"
+                              Foreground="#E4E9EE" IsEnabled="{Binding IsIdle}" />
+                </StackPanel>
 
                 <TextBlock Text="{Binding FfmpegStatus}" Foreground="#8F98A0" FontSize="12" TextTrimming="CharacterEllipsis" />
 
