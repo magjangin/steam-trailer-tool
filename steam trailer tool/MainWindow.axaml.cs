@@ -8,6 +8,9 @@ namespace steam_trailer_tool;
 
 public partial class MainWindow : Window
 {
+    private bool _isPickingFolder;
+    private bool _isClosed;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -16,6 +19,12 @@ public partial class MainWindow : Window
 
     private async void SelectFolder_Click(object? sender, RoutedEventArgs e)
     {
+        if (_isPickingFolder || _isClosed)
+        {
+            return;
+        }
+
+        _isPickingFolder = true;
         try
         {
             var topLevel = GetTopLevel(this);
@@ -30,22 +39,27 @@ public partial class MainWindow : Window
                 AllowMultiple = false
             });
 
-            if (folders.Count > 0 && DataContext is MainWindowViewModel vm)
+            if (!_isClosed && folders.Count > 0 && DataContext is MainWindowViewModel vm)
             {
                 vm.SaveFolderPath = folders[0].Path.LocalPath;
             }
         }
         catch (Exception ex)
         {
-            if (DataContext is MainWindowViewModel vm)
+            if (!_isClosed && DataContext is MainWindowViewModel vm)
             {
                 vm.StatusMessage = $"❌ 폴더 선택 실패: {ex.Message}";
             }
+        }
+        finally
+        {
+            _isPickingFolder = false;
         }
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        _isClosed = true;
         if (DataContext is IDisposable disposable)
         {
             disposable.Dispose();

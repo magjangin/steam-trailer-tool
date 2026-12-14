@@ -45,6 +45,12 @@ public partial class TrailerItemViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _statusText = "대기";
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSavedFile))]
+    private string? _savedFilePath;
+
+    public bool HasSavedFile => !string.IsNullOrEmpty(SavedFilePath);
+
     partial void OnThumbnailChanged(Bitmap? oldValue, Bitmap? newValue) => oldValue?.Dispose();
 
     public void Dispose()
