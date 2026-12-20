@@ -13,6 +13,8 @@ public class SteamStoreClientTests
     [InlineData("https://steamcommunity.com/app/774171/videos/", 774171L)]
     [InlineData("https://steamdb.info/app/4839390/", 4839390L)]
     [InlineData("https://store.steampowered.com/agecheck/app/1091500/", 1091500L)]
+    [InlineData("steam://store/4839390", 4839390L)]
+    [InlineData("steam://run/774171", 774171L)]
     public void ParseAppId_accepts_ids_and_urls(string input, long expected)
     {
         Assert.Equal(expected, SteamStoreClient.ParseAppId(input));

@@ -19,7 +19,7 @@ public sealed partial class SteamStoreClient
         _http = http ?? SharedHttp.Client;
     }
 
-    [GeneratedRegex(@"/app/(\d+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:/app/|steam://(?:store|run|install)/)(\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex AppPathRegex();
 
     /// <summary>
@@ -51,16 +51,33 @@ public sealed partial class SteamStoreClient
     public async Task<AppTrailers> GetTrailersAsync(long appId, string language = "koreana", CancellationToken ct = default)
     {
         var url = $"https://store.steampowered.com/api/appdetails?appids={appId}&filters=basic,movies&l={Uri.EscapeDataString(language)}";
-        using var response = await _http.GetAsync(url, ct).ConfigureAwait(false);
+        const int maxAttempts = 3;
 
-        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        for (var attempt = 1; ; attempt++)
         {
-            throw new InvalidOperationException("Steam API 요청 제한(429)에 걸렸습니다. 잠시 후 다시 시도하세요.");
-        }
+            using var response = await _http.GetAsync(url, ct).ConfigureAwait(false);
+            var code = (int)response.StatusCode;
 
-        response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        return ParseAppDetails(appId, json);
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                return ParseAppDetails(appId, json);
+            }
+
+            if (attempt >= maxAttempts || (code != 429 && code < 500))
+            {
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    throw new InvalidOperationException("Steam API 요청 제한(429)에 걸렸습니다. 잠시 후 다시 시도하세요.");
+                }
+
+                response.EnsureSuccessStatusCode();
+            }
+
+            var delay = response.Headers.RetryAfter?.Delta
+                ?? TimeSpan.FromSeconds(Math.Pow(2, attempt - 1));
+            await Task.Delay(delay, ct).ConfigureAwait(false);
+        }
     }
 
     internal static AppTrailers ParseAppDetails(long appId, string json)

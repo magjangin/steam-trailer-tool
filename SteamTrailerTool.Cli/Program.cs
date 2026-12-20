@@ -14,6 +14,8 @@ const string Usage = """
       -q, --max-height <N>    최대 세로 해상도, 예: 1080, 720 (기본: 최고 화질)
       -i, --index <목록>      받을 트레일러 번호 (1부터, 쉼표 구분). 기본: 전부
       -l, --list              목록과 화질만 출력하고 다운로드하지 않음
+      -s, --skip-existing     이미 있는 파일은 건너뜀
+      -t, --thumbnail         대표 썸네일(.jpg)도 함께 저장
           --lang <언어>       Steam 언어 코드 (기본: koreana)
       -h, --help              도움말
 
@@ -31,6 +33,8 @@ var codec = VideoCodec.H264;
 int? maxHeight = null;
 HashSet<int>? indices = null;
 var listOnly = false;
+var skipExisting = false;
+var saveThumbnail = false;
 var lang = "koreana";
 
 try
@@ -65,6 +69,12 @@ try
                 break;
             case "-l" or "--list":
                 listOnly = true;
+                break;
+            case "-s" or "--skip-existing":
+                skipExisting = true;
+                break;
+            case "-t" or "--thumbnail":
+                saveThumbnail = true;
                 break;
             case "--lang":
                 lang = Next();
@@ -143,7 +153,7 @@ try
         Console.WriteLine("⚠ ffmpeg를 찾지 못해 영상(.video.mp4)과 음성(.audio.m4a)을 따로 저장합니다.");
     }
 
-    var options = new DownloadOptions(outDir, codec, maxHeight);
+    var options = new DownloadOptions(outDir, codec, maxHeight, SkipExisting: skipExisting, SaveThumbnail: saveThumbnail);
     var failed = 0;
 
     for (var n = 0; n < app.Trailers.Count; n++)

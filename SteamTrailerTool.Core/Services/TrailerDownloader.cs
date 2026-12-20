@@ -57,7 +57,7 @@ public sealed class TrailerDownloader
         {
             if (trailer.LegacyMp4Url is not null)
             {
-                return await DownloadLegacyMp4Async(trailer.LegacyMp4Url, fileStem, options, progress, ct).ConfigureAwait(false);
+                return await DownloadLegacyMp4Async(trailer, fileStem, options, progress, ct).ConfigureAwait(false);
             }
 
             throw new InvalidOperationException($"'{trailer.Name}'에는 다운로드 가능한 영상 주소가 없습니다.");
@@ -70,12 +70,30 @@ public sealed class TrailerDownloader
                     ?? throw new InvalidOperationException("매니페스트에 영상 트랙이 없습니다.");
         var audio = manifest.SelectAudio();
 
+        var ffmpeg = FfmpegMuxer.Locate();
         var finalPath = Path.Combine(options.OutputDirectory, $"{fileStem} [{video.Height}p {codecLabel}].mp4");
-        if (options.SkipExisting && File.Exists(finalPath) && new FileInfo(finalPath).Length > 0)
+        var stem = finalPath[..^".mp4".Length];
+        var videoOut = stem + ".video.mp4";
+        var audioOut = stem + ".audio.m4a";
+
+        if (options.SkipExisting)
         {
-            await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
-            progress?.Report(new DownloadProgress("기존 파일 건너뜀", 1));
-            return new DownloadResult([finalPath], true, video.Label, Skipped: true);
+            if (File.Exists(finalPath) && new FileInfo(finalPath).Length > 0)
+            {
+                await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
+                progress?.Report(new DownloadProgress("기존 파일 건너뜀", 1));
+                return new DownloadResult([finalPath], true, video.Label, Skipped: true);
+            }
+
+            if (ffmpeg is null &&
+                File.Exists(videoOut) && new FileInfo(videoOut).Length > 0 &&
+                (audio is null || (File.Exists(audioOut) && new FileInfo(audioOut).Length > 0)))
+            {
+                await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
+                progress?.Report(new DownloadProgress("기존 파일 건너뜀", 1));
+                var existing = audio is null ? new[] { videoOut } : new[] { videoOut, audioOut };
+                return new DownloadResult(existing, false, video.Label, Skipped: true);
+            }
         }
 
         var videoPart = finalPath + ".video.part";
@@ -93,7 +111,6 @@ public sealed class TrailerDownloader
                 : DownloadTrackAsync(audio, audioPart, Math.Max(2, options.SegmentParallelism / 2), tracker, ct);
             await Task.WhenAll(videoTask, audioTask).ConfigureAwait(false);
 
-            var ffmpeg = FfmpegMuxer.Locate();
             if (ffmpeg is not null)
             {
                 progress?.Report(new DownloadProgress("ffmpeg로 영상+음성 병합 중…", 0.99));
@@ -106,13 +123,10 @@ public sealed class TrailerDownloader
             }
 
             // ffmpeg 없음: 각 트랙을 그대로 재생 가능한 fMP4로 남긴다.
-            var stem = finalPath[..^".mp4".Length];
-            var videoOut = stem + ".video.mp4";
             File.Move(videoPart, videoOut, overwrite: true);
             var files = new List<string> { videoOut };
             if (audio is not null)
             {
-                var audioOut = stem + ".audio.m4a";
                 File.Move(audioPart, audioOut, overwrite: true);
                 files.Add(audioOut);
             }
@@ -239,18 +253,25 @@ public sealed class TrailerDownloader
     }
 
     private async Task<DownloadResult> DownloadLegacyMp4Async(
-        string url,
+        TrailerInfo trailer,
         string fileStem,
         DownloadOptions options,
         IProgress<DownloadProgress>? progress,
         CancellationToken ct)
     {
         var finalPath = Path.Combine(options.OutputDirectory, $"{fileStem} [mp4].mp4");
+        if (options.SkipExisting && File.Exists(finalPath) && new FileInfo(finalPath).Length > 0)
+        {
+            await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
+            progress?.Report(new DownloadProgress("기존 파일 건너뜀", 1));
+            return new DownloadResult([finalPath], true, "legacy mp4", Skipped: true);
+        }
+
         var part = finalPath + ".part";
         var success = false;
         try
         {
-            using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            using var response = await _http.GetAsync(trailer.LegacyMp4Url!, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             var total = response.Content.Headers.ContentLength;
 
@@ -272,6 +293,7 @@ public sealed class TrailerDownloader
             }
 
             File.Move(part, finalPath, overwrite: true);
+            await SaveThumbnailIfRequestedAsync(trailer, fileStem, options, ct).ConfigureAwait(false);
             success = true;
             progress?.Report(new DownloadProgress("완료", 1));
             return new DownloadResult([finalPath], true, "legacy mp4");
