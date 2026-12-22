@@ -1,7 +1,7 @@
 # Steam Trailer Tool (`AGENTS.md`)
 
 Steam 상점 페이지 트레일러를 재인코딩 없이 원본 스트림 그대로 `.mp4`로 저장하는 GUI(Avalonia) + CLI 도구다(앱 버전 `1.0.0`).
-`.NET 10.0` (`net10.0`, `win-x64`), `Avalonia` 12.2.1, `CommunityToolkit.Mvvm` 8.4.2, `xUnit` 2.9.3 기반이며, 게임 모드가 아니므로 Build ID/`.acf`/Mono·IL2CPP 백엔드는 해당 없다(대신 2026-11-24 기준 Steam 상점 `appdetails` API 응답 형식을 기준으로 삼는다).
+`.NET 10.0` (`net10.0`, `win-x64`), `Avalonia` 12.2.2, `CommunityToolkit.Mvvm` 8.4.2, `xUnit` 2.9.3 기반이며, 게임 모드가 아니므로 Build ID/`.acf`/Mono·IL2CPP 백엔드는 해당 없다(대신 2026-11-24 기준 Steam 상점 `appdetails` API 응답 형식을 기준으로 삼는다).
 2026-11-24 Muse Dash 2(`4839390`, 1080p60 H.264+AAC / AV1 720p)·Muse Dash(`774171`, ffmpeg 미설치 분리 저장)·GUI UI Automation·`publish` exe 동작 검증을 완료했다.
 
 ## 핵심 불변 규칙 (Always-On Invariants)

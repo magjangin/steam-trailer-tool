@@ -5,7 +5,7 @@
 ## 1. 기술 스택 및 버전
 
 - **런타임/타겟:** `.NET 10.0` (`net10.0`, `win-x64`)
-- **UI/MVVM:** `Avalonia` 12.2.1, `CommunityToolkit.Mvvm` 8.4.2
+- **UI/MVVM:** `Avalonia` 12.2.2, `CommunityToolkit.Mvvm` 8.4.2
 - **테스트:** `xUnit` 2.9.3 (`SteamTrailerTool.Tests/`, 34개 테스트)
 - **앱 버전:** `1.0.0`
 
