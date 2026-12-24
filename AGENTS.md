@@ -37,4 +37,4 @@ dotnet publish SteamTrailerTool.Cli -c Release -o publish
 ## 취소와 시간 초과 구분 (2026-12-24)
 
 - `HttpClient`의 응답 시간 초과도 `OperationCanceledException`(`TaskCanceledException`)으로 온다. 그대로 잡으면 사용자가 누르지도 않은 "취소"로 알리게 된다.
-- 그래서 취소는 `catch (OperationCanceledException) when (토큰.IsCancellationRequested)`로만 잡고, 나머지는 일반 `catch`에서 `ErrorText.Of(ex)`로 알린다(`ViewModels/ErrorText.cs`).
+- 그래서 취소는 `catch (OperationCanceledException) when (토큰.IsCancellationRequested)`로만 잡고, 나머지는 일반 `catch`에서 GUI는 `ErrorText.Of(ex)`(`ViewModels/ErrorText.cs`), CLI(`SteamTrailerTool.Cli/Program.cs`)는 시간 초과 안내 문구(종료 코드 `1`)로 알린다. 썸네일 저장(`TrailerDownloader.SaveThumbnailIfRequestedAsync`)도 동일하게 시간 초과는 무시하고 본 영상 결과를 유지한다.

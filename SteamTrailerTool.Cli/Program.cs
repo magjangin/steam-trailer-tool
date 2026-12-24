@@ -165,13 +165,17 @@ try
 
         var t = app.Trailers[n];
         var lastPct = -1;
-        var progress = new Progress<DownloadProgress>(p =>
+        var progressLock = new Lock();
+        var progress = new SyncProgress<DownloadProgress>(p =>
         {
             var pct = (int)(p.Fraction * 100);
-            if (pct != lastPct)
+            lock (progressLock)
             {
-                lastPct = pct;
-                Console.Write($"\r  [{n + 1}] {pct,3}% {p.Message}".PadRight(70));
+                if (pct != lastPct)
+                {
+                    lastPct = pct;
+                    Console.Write($"\r  [{n + 1}] {pct,3}% {p.Message}".PadRight(70));
+                }
             }
         });
 
@@ -184,7 +188,7 @@ try
                 Console.WriteLine($"      → {f} ({new FileInfo(f).Length / 1024.0 / 1024.0:0.0} MB)");
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             Console.WriteLine("\n취소되었습니다.");
             return 130;
@@ -192,19 +196,30 @@ try
         catch (Exception ex)
         {
             failed++;
-            Console.WriteLine($"\n  [{n + 1}] 실패: {ex.Message}");
+            var message = ex is OperationCanceledException
+                ? "서버가 제때 응답하지 않았습니다(시간 초과)."
+                : ex.Message;
+            Console.WriteLine($"\n  [{n + 1}] 실패: {message}");
         }
     }
 
     return failed == 0 ? 0 : 1;
 }
-catch (OperationCanceledException)
+catch (OperationCanceledException) when (cts.IsCancellationRequested)
 {
     Console.Error.WriteLine("취소되었습니다.");
     return 130;
 }
 catch (Exception ex)
 {
-    Console.Error.WriteLine($"오류: {ex.Message}");
+    var message = ex is OperationCanceledException
+        ? "서버가 제때 응답하지 않았습니다(시간 초과)."
+        : ex.Message;
+    Console.Error.WriteLine($"오류: {message}");
     return 1;
+}
+
+sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
+{
+    public void Report(T value) => report(value);
 }

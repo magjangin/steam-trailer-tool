@@ -344,7 +344,7 @@ public sealed class TrailerDownloader
             await File.WriteAllBytesAsync(partPath, bytes, ct).ConfigureAwait(false);
             File.Move(partPath, thumbPath, overwrite: true);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             TryDelete(partPath);
             throw;
