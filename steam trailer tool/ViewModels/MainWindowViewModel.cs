@@ -119,13 +119,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             await LoadThumbnailsAsync(cts.Token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             StatusMessage = "⏹ 취소되었습니다.";
         }
         catch (Exception ex)
         {
-            StatusMessage = $"❌ 분석 실패: {ex.Message}";
+            StatusMessage = $"❌ 분석 실패: {ErrorText.Of(ex)}";
         }
         finally
         {
@@ -152,7 +152,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 using var ms = new MemoryStream(bytes);
                 item.Thumbnail = new Bitmap(ms);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 throw;
             }
@@ -233,14 +233,14 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                             : "✔ 완료 (영상/음성 분리 저장)";
                     ok++;
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (cts.IsCancellationRequested)
                 {
                     item.StatusText = "⏹ 취소됨";
                     throw;
                 }
                 catch (Exception ex)
                 {
-                    item.StatusText = $"❌ {ex.Message}";
+                    item.StatusText = $"❌ {ErrorText.Of(ex)}";
                     failed++;
                 }
             }
@@ -250,7 +250,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 ? $"🎉 {ok}개 저장 완료 → {SaveFolderPath}"
                 : $"⚠ {ok}개 성공, {failed}개 실패. 항목별 상태를 확인하세요.";
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             StatusMessage = $"⏹ 취소되었습니다. ({ok}개 저장됨)";
         }

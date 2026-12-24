@@ -33,3 +33,8 @@ dotnet publish SteamTrailerTool.Cli -c Release -o publish
 | [architecture-and-rationale.md](docs/handover/architecture-and-rationale.md) | API/DASH 선택 이유, fMP4·세그먼트 개수 공식·`.part` 원자 저장, 폴더/파일명/원격 저장소 정책 |
 | [dead-ends.md](docs/handover/dead-ends.md) | 구형 `mp4`/`webm` 폐기, `filters=movies` 함정, PS 5.1 BOM/UI Automation, 테마/배지/429 주의사항 |
 | [build-and-verification.md](docs/handover/build-and-verification.md) | 기술 스택·버전, 빌드·테스트·publish 명령, 2026-11-24 실기·자동화 검증 이력 |
+
+## 취소와 시간 초과 구분 (2026-12-24)
+
+- `HttpClient`의 응답 시간 초과도 `OperationCanceledException`(`TaskCanceledException`)으로 온다. 그대로 잡으면 사용자가 누르지도 않은 "취소"로 알리게 된다.
+- 그래서 취소는 `catch (OperationCanceledException) when (토큰.IsCancellationRequested)`로만 잡고, 나머지는 일반 `catch`에서 `ErrorText.Of(ex)`로 알린다(`ViewModels/ErrorText.cs`).
