@@ -174,7 +174,7 @@ public static partial class DashManifestParser
         return list;
     }
 
-    [GeneratedRegex(@"\$(RepresentationID|Number|Bandwidth|Time)(?:%0(\d+)d)?\$|\$\$")]
+    [GeneratedRegex(@"\$(RepresentationID|Number|Bandwidth|Time)(?:%0(\d+)d)?\$|\$\$", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex TemplateToken();
 
     internal static string Expand(string pattern, TemplateContext ctx, long number, long time) =>

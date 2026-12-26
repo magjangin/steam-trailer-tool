@@ -15,6 +15,7 @@ public class SteamStoreClientTests
     [InlineData("https://store.steampowered.com/agecheck/app/1091500/", 1091500L)]
     [InlineData("steam://store/4839390", 4839390L)]
     [InlineData("steam://run/774171", 774171L)]
+    [InlineData("STEAM://STORE/4839390", 4839390L)]
     public void ParseAppId_accepts_ids_and_urls(string input, long expected)
     {
         Assert.Equal(expected, SteamStoreClient.ParseAppId(input));
@@ -25,6 +26,7 @@ public class SteamStoreClientTests
     [InlineData("   ")]
     [InlineData("muse dash")]
     [InlineData("https://store.steampowered.com/")]
+    [InlineData("https://store.steampowered.com/app/0/")]
     [InlineData("-5")]
     public void ParseAppId_rejects_garbage(string input)
     {

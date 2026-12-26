@@ -10,6 +10,10 @@ public class FileNameHelperTests
     [InlineData("A: B / C?", "A_ B _ C_")]
     [InlineData("trailing dots...  ", "trailing dots")]
     [InlineData("CON", "_CON")]
+    [InlineData("CONIN$", "_CONIN$")]
+    [InlineData("CONOUT$", "_CONOUT$")]
+    [InlineData("conout$.mp4", "_conout$.mp4")]
+    [InlineData("CON .txt", "_CON .txt")]
     [InlineData("nul.txt", "_nul.txt")]
     [InlineData("", "_")]
     public void Sanitize_produces_valid_windows_names(string input, string expected)

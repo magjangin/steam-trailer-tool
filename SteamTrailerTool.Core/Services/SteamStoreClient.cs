@@ -19,7 +19,7 @@ public sealed partial class SteamStoreClient
         _http = http ?? SharedHttp.Client;
     }
 
-    [GeneratedRegex(@"(?:/app/|steam://(?:store|run|install)/)(\d+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:/app/|steam://(?:store|run|install)/)(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex AppPathRegex();
 
     /// <summary>
@@ -40,7 +40,7 @@ public sealed partial class SteamStoreClient
         }
 
         var m = AppPathRegex().Match(text);
-        if (m.Success && long.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+        if (m.Success && long.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0)
         {
             return id;
         }

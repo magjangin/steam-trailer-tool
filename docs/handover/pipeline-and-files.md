@@ -27,4 +27,4 @@
 | `steam trailer tool/ViewModels/MainWindowViewModel.cs` | 분석/다운로드/취소/전체선택/폴더 열기 |
 | `steam trailer tool/ViewModels/TrailerItemViewModel.cs` | 항목별 체크·썸네일(`Bitmap` `Dispose`)·진행률 |
 | `SteamTrailerTool.Cli/Program.cs` | CLI 인자 처리 |
-| `SteamTrailerTool.Tests/` | 파서·URL·JSON·파일명 테스트(34개) |
+| `SteamTrailerTool.Tests/` | 파서·URL·JSON·파일명·타임아웃 테스트(43개) |

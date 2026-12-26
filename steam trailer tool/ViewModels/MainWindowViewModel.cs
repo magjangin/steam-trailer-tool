@@ -103,6 +103,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             ClearTrailers();
 
             var app = await _store.GetTrailersAsync(appId.Value, ct: cts.Token);
+            if (_disposed)
+            {
+                return;
+            }
+
             var stems = FileNameHelper.BuildStems(app);
             AppTitle = $"{app.AppName}  (AppID {app.AppId})";
 
@@ -121,11 +126,17 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            StatusMessage = "⏹ 취소되었습니다.";
+            if (!_disposed)
+            {
+                StatusMessage = "⏹ 취소되었습니다.";
+            }
         }
         catch (Exception ex)
         {
-            StatusMessage = $"❌ 분석 실패: {ErrorText.Of(ex)}";
+            if (!_disposed)
+            {
+                StatusMessage = $"❌ 분석 실패: {ErrorText.Of(ex)}";
+            }
         }
         finally
         {
@@ -208,6 +219,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 var lastPct = -1;
                 var progress = new Progress<DownloadProgress>(p =>
                 {
+                    if (_disposed)
+                    {
+                        return;
+                    }
+
                     var pct = (int)(p.Fraction * 100);
                     if (pct == lastPct && p.Fraction < 1)
                     {
@@ -224,6 +240,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 try
                 {
                     var result = await _downloader.DownloadAsync(item.Info, item.FileStem, options, progress, cts.Token);
+                    if (_disposed)
+                    {
+                        return;
+                    }
+
                     item.ProgressValue = 100;
                     item.SavedFilePath = result.Files.FirstOrDefault();
                     item.StatusText = result.Skipped
@@ -235,14 +256,27 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 }
                 catch (OperationCanceledException) when (cts.IsCancellationRequested)
                 {
-                    item.StatusText = "⏹ 취소됨";
+                    if (!_disposed)
+                    {
+                        item.StatusText = "⏹ 취소됨";
+                    }
+
                     throw;
                 }
                 catch (Exception ex)
                 {
-                    item.StatusText = $"❌ {ErrorText.Of(ex)}";
+                    if (!_disposed)
+                    {
+                        item.StatusText = $"❌ {ErrorText.Of(ex)}";
+                    }
+
                     failed++;
                 }
+            }
+
+            if (_disposed)
+            {
+                return;
             }
 
             ProgressValue = 100;
@@ -252,7 +286,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            StatusMessage = $"⏹ 취소되었습니다. ({ok}개 저장됨)";
+            if (!_disposed)
+            {
+                StatusMessage = $"⏹ 취소되었습니다. ({ok}개 저장됨)";
+            }
         }
         finally
         {
@@ -322,7 +359,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             _operationCts = null;
         }
 
-        IsBusy = false;
+        if (!_disposed)
+        {
+            IsBusy = false;
+        }
     }
 
     private void ClearTrailers()

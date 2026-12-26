@@ -38,3 +38,11 @@ $RECYCLE.BIN/
 downloads/
 *.tmp
 *.part
+
+## Secrets & keys
+.env
+.env.*
+*.pfx
+*.key
+*.pem
+*.snk

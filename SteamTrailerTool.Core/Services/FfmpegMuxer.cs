@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace SteamTrailerTool.Core.Services;
@@ -8,6 +9,7 @@ namespace SteamTrailerTool.Core.Services;
 /// </summary>
 public static class FfmpegMuxer
 {
+    private static readonly TimeSpan MuxTimeout = TimeSpan.FromMinutes(5);
     private static string? _cached;
     private static bool _searched;
 
@@ -104,13 +106,17 @@ public static class FfmpegMuxer
             psi.ArgumentList.Add(a);
         }
 
+        ct.ThrowIfCancellationRequested();
+
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("ffmpeg를 실행하지 못했습니다.");
         var stderrTask = proc.StandardError.ReadToEndAsync(CancellationToken.None);
-        _ = proc.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var stdoutTask = proc.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(MuxTimeout);
 
         try
         {
-            await proc.WaitForExitAsync(ct).ConfigureAwait(false);
+            await proc.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -119,14 +125,20 @@ public static class FfmpegMuxer
                 proc.Kill(entireProcessTree: true);
                 await proc.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
             }
-            catch (InvalidOperationException)
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
             {
-                // 이미 종료됨
+                // 이미 종료되었거나 종료 중임
             }
 
-            throw;
+            if (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+
+            throw new TimeoutException("ffmpeg 병합 시간이 초과되었습니다.");
         }
 
+        await Task.WhenAll(stderrTask, stdoutTask).ConfigureAwait(false);
         var stderr = await stderrTask.ConfigureAwait(false);
         if (proc.ExitCode != 0)
         {
