@@ -298,10 +298,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         try
         {
-            using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{item.SavedFilePath}\"")
-            {
-                UseShellExecute = true
-            });
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add($"/select,{item.SavedFilePath}");
+            using var _ = Process.Start(psi);
         }
         catch (Exception ex)
         {

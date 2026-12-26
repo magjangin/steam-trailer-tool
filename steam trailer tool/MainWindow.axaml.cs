@@ -41,7 +41,11 @@ public partial class MainWindow : Window
 
             if (!_isClosed && folders.Count > 0 && DataContext is MainWindowViewModel vm)
             {
-                vm.SaveFolderPath = folders[0].Path.LocalPath;
+                var localPath = folders[0].TryGetLocalPath();
+                if (!string.IsNullOrEmpty(localPath))
+                    vm.SaveFolderPath = localPath;
+                else if (folders[0].Path is { IsAbsoluteUri: true, IsFile: true } uri)
+                    vm.SaveFolderPath = uri.LocalPath;
             }
         }
         catch (Exception ex)

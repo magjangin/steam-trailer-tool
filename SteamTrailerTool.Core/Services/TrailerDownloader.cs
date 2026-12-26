@@ -34,8 +34,11 @@ public sealed class TrailerDownloader
 
     public async Task<DashManifest> LoadManifestAsync(string manifestUrl, CancellationToken ct = default)
     {
-        var xml = await _http.GetStringAsync(manifestUrl, ct).ConfigureAwait(false);
-        return DashManifestParser.Parse(xml, new Uri(manifestUrl));
+        if (!Uri.TryCreate(manifestUrl, UriKind.Absolute, out var manifestUri))
+            throw new FormatException($"올바르지 않은 매니페스트 URL입니다: {manifestUrl}");
+
+        var xml = await _http.GetStringAsync(manifestUri, ct).ConfigureAwait(false);
+        return DashManifestParser.Parse(xml, manifestUri);
     }
 
     public static (string? Url, string Label) PickManifest(TrailerInfo trailer, VideoCodec codec) =>

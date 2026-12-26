@@ -117,6 +117,7 @@ public static class FfmpegMuxer
             try
             {
                 proc.Kill(entireProcessTree: true);
+                await proc.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
             }
             catch (InvalidOperationException)
             {
