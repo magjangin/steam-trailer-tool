@@ -298,9 +298,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         try
         {
-            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
-            psi.ArgumentList.Add($"/select,{item.SavedFilePath}");
-            using var _ = Process.Start(psi);
+            // ArgumentList로 넘기면 "/select,경로" 전체가 따옴표로 묶여, 공백이 든 경로에서 탐색기가 문서 폴더를 연다. 경로만 따옴표로 묶는다.
+            using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{item.SavedFilePath}\"") { UseShellExecute = false });
         }
         catch (Exception ex)
         {
