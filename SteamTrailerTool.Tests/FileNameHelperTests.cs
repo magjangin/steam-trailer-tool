@@ -36,4 +36,23 @@ public class FileNameHelperTests
         Assert.Equal("Game - trailer (11)", stems[11]);
         Assert.Equal("Game - Gameplay", stems[12]);
     }
+
+    [Fact]
+    public void BuildStems_keeps_ids_when_names_collide_only_as_file_names()
+    {
+        var longName = new string('가', 160);
+        var app = new AppTrailers(1, "Game", [
+            new TrailerInfo(10, "PV: A", null, "x", null, null, null, false),
+            new TrailerInfo(11, "PV? A", null, "x", null, null, null, false),
+            new TrailerInfo(12, longName, null, "x", null, null, null, false),
+            new TrailerInfo(13, longName, null, "x", null, null, null, false),
+            new TrailerInfo(14, longName + " 2편", null, "x", null, null, null, false),
+        ]);
+
+        var stems = FileNameHelper.BuildStems(app);
+
+        Assert.Equal(5, stems.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(stems, s => Assert.EndsWith($" ({s.Key})", s.Value, StringComparison.Ordinal));
+        Assert.All(stems.Values, s => Assert.True(s.Length <= 150, s));
+    }
 }

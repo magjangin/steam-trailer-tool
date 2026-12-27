@@ -23,3 +23,4 @@
 - **Core / GUI / CLI 분리:** Avalonia는 WinExe라 콘솔 출력·대기가 불편하므로 CLI를 별도 콘솔 프로젝트(`steam-trailer.exe`)로 분리했다. 로직은 전부 `SteamTrailerTool.Core`에 있다.
 - **기본 저장 폴더:** GUI·CLI 모두 `%USERPROFILE%\Downloads\SteamTrailer_Downloads`. 형제 도구(`soundcloud tool` → `Downloads\SoundCloud_Downloads`, `youtube tool` → `Downloads\YouTube_Downloads`)와 같은 규칙이므로 바꾸지 말 것 (초기 버전에서 `Videos\Steam Trailers`로 했다가 사용자 요청으로 수정).
 - **파일명 규칙:** `게임명 - 트레일러명 [높이p 코덱].mp4`. 같은 앱 안에서 트레일러명이 겹치면(대소문자 무시) `(트레일러ID)`를 붙인다.
+  겹침은 파일명으로 정리한 뒤에 보고, 이름이 길면 ID가 아니라 이름 쪽을 자른다(2026-12-27, `-rs`판과 같은 규칙). 전에는 ID가 잘려 뒤엣것이 "이미 있음"으로 빠졌다.
