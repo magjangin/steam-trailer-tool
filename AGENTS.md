@@ -38,3 +38,8 @@ dotnet publish SteamTrailerTool.Cli -c Release -o publish
 
 - `HttpClient`의 응답 시간 초과도 `OperationCanceledException`(`TaskCanceledException`)으로 온다. 그대로 잡으면 사용자가 누르지도 않은 "취소"로 알리게 된다.
 - 그래서 취소는 `catch (OperationCanceledException) when (토큰.IsCancellationRequested)`로만 잡고, 나머지는 일반 `catch`에서 GUI는 `ErrorText.Of(ex)`(`ViewModels/ErrorText.cs`), CLI(`SteamTrailerTool.Cli/Program.cs`)는 시간 초과 안내 문구(종료 코드 `1`)로 알린다. 썸네일 저장(`TrailerDownloader.SaveThumbnailIfRequestedAsync`)도 동일하게 시간 초과는 무시하고 본 영상 결과를 유지한다.
+
+## 성능 (2026-12-31)
+
+- 트레일러 목록을 `<ScrollViewer><ItemsControl>`에서 `<ListBox>`(`Grid.Row="1"`)로 바꿔 가상화를 복원했다(카드 외형과 8px 간격 유지).
+- `Trailers`를 `AvaloniaList<TrailerItemViewModel>`로 바꿔 `AddRange` 벌크 갱신을 적용하고, 썸네일 디코딩을 백그라운드 `Bitmap.DecodeToWidth(ms, 352)`로 이동했다(`Dispose()` 취소 시 `ObjectDisposedException` 방어 포함).

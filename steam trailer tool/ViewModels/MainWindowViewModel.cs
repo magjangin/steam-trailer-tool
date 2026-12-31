@@ -1,10 +1,11 @@
 using System;
-using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Collections;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -35,7 +36,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             : $"✔ ffmpeg: {ffmpeg}";
     }
 
-    public ObservableCollection<TrailerItemViewModel> Trailers { get; } = [];
+    public AvaloniaList<TrailerItemViewModel> Trailers { get; } = [];
 
     public string[] CodecOptions { get; } = ["H.264 (호환성 좋음)", "AV1 (용량 작음)"];
 
@@ -111,11 +112,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             var stems = FileNameHelper.BuildStems(app);
             AppTitle = $"{app.AppName}  (AppID {app.AppId})";
 
+            var items = new List<TrailerItemViewModel>(app.Trailers.Count);
             for (var i = 0; i < app.Trailers.Count; i++)
             {
                 var t = app.Trailers[i];
-                Trailers.Add(new TrailerItemViewModel(t, stems[t.Id], i + 1) { IsSelected = t.HasAnySource });
+                items.Add(new TrailerItemViewModel(t, stems[t.Id], i + 1) { IsSelected = t.HasAnySource });
             }
+            Trailers.AddRange(items);
 
             IsInfoLoaded = true;
             StatusMessage = app.Trailers.Count == 0
@@ -160,8 +163,17 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 if (_disposed) return;
                 var bytes = await _store.GetBytesAsync(item.Info.ThumbnailUrl, ct);
                 if (_disposed) return;
-                using var ms = new MemoryStream(bytes);
-                item.Thumbnail = new Bitmap(ms);
+                var bmp = await Task.Run(() =>
+                {
+                    using var ms = new MemoryStream(bytes);
+                    return Bitmap.DecodeToWidth(ms, 352);
+                }, ct);
+                if (_disposed)
+                {
+                    bmp.Dispose();
+                    return;
+                }
+                item.Thumbnail = bmp;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -385,7 +397,14 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
 
         _disposed = true;
-        _operationCts?.Cancel();
+        try
+        {
+            _operationCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // 작업 종료 직후 이미 해제됨
+        }
         ClearTrailers();
         GC.SuppressFinalize(this);
     }

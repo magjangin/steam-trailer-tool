@@ -92,43 +92,57 @@
                            Foreground="#617080" HorizontalAlignment="Center" VerticalAlignment="Center"
                            IsVisible="{Binding !IsInfoLoaded}" />
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsInfoLoaded}">
-                    <ItemsControl ItemsSource="{Binding Trailers}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="8" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:TrailerItemViewModel">
-                                <Border Background="#16202D" CornerRadius="8" Padding="10">
-                                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
-                                        <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
-                                                  IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsIdle}" />
-                                        <Border Grid.Column="1" Width="176" Height="99" CornerRadius="6" ClipToBounds="True" Background="#0E141B">
-                                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
-                                        </Border>
-                                        <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" Foreground="White" FontSize="14" FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding SubTitle}" Foreground="#8F98A0" FontSize="12" />
-                                            <ProgressBar Value="{Binding ProgressValue}" Minimum="0" Maximum="100" Height="6"
-                                                         Background="#0E141B" Foreground="#66C0F4" CornerRadius="3" />
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                <TextBlock Text="{Binding StatusText}" Foreground="#C7D5E0" FontSize="12"
-                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                <Button Grid.Column="1" Classes="secondary" Content="📂 위치 열기" Padding="8,3" FontSize="11"
-                                                        IsVisible="{Binding HasSavedFile}"
-                                                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RevealTrailerFileCommand}"
-                                                        CommandParameter="{Binding}" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding Trailers}"
+                         IsVisible="{Binding IsInfoLoaded}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TrailerItemViewModel">
+                            <Border Background="#16202D" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
+                                              IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsIdle}" />
+                                    <Border Grid.Column="1" Width="176" Height="99" CornerRadius="6" ClipToBounds="True" Background="#0E141B">
+                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Foreground="White" FontSize="14" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding SubTitle}" Foreground="#8F98A0" FontSize="12" />
+                                        <ProgressBar Value="{Binding ProgressValue}" Minimum="0" Maximum="100" Height="6"
+                                                     Background="#0E141B" Foreground="#66C0F4" CornerRadius="3" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding StatusText}" Foreground="#C7D5E0" FontSize="12"
+                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <Button Grid.Column="1" Classes="secondary" Content="📂 위치 열기" Padding="8,3" FontSize="11"
+                                                    IsVisible="{Binding HasSavedFile}"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RevealTrailerFileCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </Grid>
         </Border>
 
